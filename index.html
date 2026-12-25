@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Private Photo Gallery</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --surface: #ffffff;
+      --header-bg: #1e293b;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #cbd5e1;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --danger: #dc2626;
+      --danger-hover: #b91c1c;
+      --radius: 10px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      min-height: 100vh;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    header {
+      background-color: var(--header-bg);
+      color: #ffffff;
+      padding: 1rem 1.5rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+    }
+
+    header h1 {
+      font-size: 1.25rem;
+      font-weight: 600;
+    }
+
+    .user-bar {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .role-badge {
+      background-color: rgba(255, 255, 255, 0.16);
+      padding: 0.25rem 0.65rem;
+      border-radius: 999px;
+      font-size: 0.85rem;
+    }
+
+    main {
+      max-width: 1040px;
+      margin: 2rem auto;
+      padding: 0 1rem;
+    }
+
+    .card {
+      background-color: var(--surface);
+      border-radius: var(--radius);
+      padding: 1.5rem;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
+      margin-bottom: 1.5rem;
+    }
+
+    .login-card {
+      max-width: 420px;
+      margin: 3rem auto;
+    }
+
+    .card h2 {
+      font-size: 1.35rem;
+      margin-bottom: 0.35rem;
+    }
+
+    .subtitle {
+      color: var(--muted);
+      font-size: 0.95rem;
+      margin-bottom: 1.25rem;
+    }
+
+    form {
+      display: flex;
+      flex-direction: column;
+      gap: 0.85rem;
+    }
+
+    input[type="password"],
+    input[type="text"],
+    input[type="file"] {
+      width: 100%;
+      padding: 0.65rem 0.8rem;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 0.95rem;
+      background-color: #ffffff;
+      color: var(--text);
+    }
+
+    button {
+      padding: 0.65rem 1rem;
+      border: none;
+      border-radius: 6px;
+      font-size: 0.95rem;
+      font-weight: 500;
+      cursor: pointer;
+      background-color: var(--primary);
+      color: #ffffff;
+      transition: background-color 0.15s ease;
+    }
+
+    button:hover {
+      background-color: var(--primary-hover);
+    }
+
+    button.secondary {
+      background-color: rgba(255, 255, 255, 0.18);
+      color: #ffffff;
+      padding: 0.4rem 0.8rem;
+      font-size: 0.85rem;
+    }
+
+    button.secondary:hover {
+      background-color: rgba(255, 255, 255, 0.28);
+    }
+
+    button.danger {
+      background-color: var(--danger);
+      color: #ffffff;
+      padding: 0.35rem 0.65rem;
+      font-size: 0.8rem;
+    }
+
+    button.danger:hover {
+      background-color: var(--danger-hover);
+    }
+
+    .status {
+      margin-top: 0.65rem;
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+
+    .status.error {
+      color: var(--danger);
+    }
+
+    progress {
+      width: 100%;
+      height: 10px;
+      margin-top: 0.5rem;
+      accent-color: var(--primary);
+    }
+
+    .gallery-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 1rem;
+      margin-top: 1rem;
+    }
+
+    .photo-item {
+      background-color: var(--surface);
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .photo-item img {
+      width: 100%;
+      height: 200px;
+      object-fit: cover;
+      display: block;
+      background-color: #e2e8f0;
+    }
+
+    .photo-meta {
+      padding: 0.65rem 0.75rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .photo-caption {
+      font-size: 0.9rem;
+      color: var(--text);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .empty-state {
+      text-align: center;
+      color: var(--muted);
+      padding: 2rem 1rem;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Private Photo Gallery</h1>
+    <div id="userBar" class="user-bar hidden">
+      <span id="roleBadge" class="role-badge"></span>
+      <button id="logoutBtn" class="secondary" type="button">Lock Gallery</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- Password Gate Section -->
+    <section id="loginSection" class="card login-card">
+      <h2>Enter Password</h2>
+      <p class="subtitle">Enter the owner password to upload and manage photos, or the viewer password for read-only access.</p>
+      <form id="loginForm">
+        <input id="passwordInput" type="password" placeholder="Password" required />
+        <button type="submit">Unlock Gallery</button>
+      </form>
+      <p id="loginStatus" class="status"></p>
+    </section>
+
+    <!-- Upload Section (Owner/Admin only) -->
+    <section id="uploadSection" class="card hidden">
+      <h2>Upload a Photo</h2>
+      <p class="subtitle">Add a new photo and optional caption to the gallery.</p>
+      <form id="uploadForm">
+        <input id="fileInput" type="file" accept="image/*" required />
+        <input id="captionInput" type="text" placeholder="Caption (optional)" maxlength="120" />
+        <button type="submit">Upload Photo</button>
+      </form>
+      <progress id="uploadProgress" class="hidden" value="0" max="100"></progress>
+      <p id="uploadStatus" class="status"></p>
+    </section>
+
+    <!-- Gallery Section -->
+    <section id="gallerySection" class="card hidden">
+      <h2>Photos</h2>
+      <p id="emptyState" class="empty-state hidden">No photos uploaded yet.</p>
+      <div id="galleryGrid" class="gallery-grid"></div>
+    </section>
+  </main>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import {
+      getFirestore,
+      collection,
+      addDoc,
+      deleteDoc,
+      doc,
+      query,
+      orderBy,
+      onSnapshot,
+      serverTimestamp
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+    import {
+      getStorage,
+      ref,
+      uploadBytesResumable,
+      getDownloadURL,
+      deleteObject
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-storage.js";
+
+    // TODO: Set your separate passwords here (make sure they are different)
+    const ADMIN_PASSWORD = 4675
+    const VIEWER_PASSWORD = 9663
+
+    // TODO: Replace with your Firebase project's configuration
+    const firebaseConfig = {
+      apiKey: "YOUR_API_KEY",
+      authDomain: "YOUR_PROJECT_ID.firebaseapp.com",
+      projectId: "YOUR_PROJECT_ID",
+      storageBucket: "YOUR_PROJECT_ID.appspot.com",
+      messagingSenderId: "YOUR_MESSAGING_SENDER_ID",
+      appId: "YOUR_APP_ID"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+    const storage = getStorage(app);
+
+    const loginSection = document.getElementById("loginSection");
+    const uploadSection = document.getElementById("uploadSection");
+    const gallerySection = document.getElementById("gallerySection");
+    const galleryGrid = document.getElementById("galleryGrid");
+    const emptyState = document.getElementById("emptyState");
+    const userBar = document.getElementById("userBar");
+    const roleBadge = document.getElementById("roleBadge");
+    const loginStatus = document.getElementById("loginStatus");
+    const uploadStatus = document.getElementById("uploadStatus");
+    const uploadProgress = document.getElementById("uploadProgress");
+
+    let unsubscribeGallery = null;
+    let currentRole = null; // "admin" | "viewer" | null
+
+    function unlockGallery(role) {
+      currentRole = role;
+      loginSection.classList.add("hidden");
+      gallerySection.classList.remove("hidden");
+      userBar.classList.remove("hidden");
+
+      if (role === "admin") {
+        roleBadge.textContent = "Owner (Upload & Delete)";
+        uploadSection.classList.remove("hidden");
+      } else {
+        roleBadge.textContent = "Viewer (Read-Only)";
+        uploadSection.classList.add("hidden");
+      }
+
+      loadGallery();
+    }
+
+    function lockGallery() {
+      if (unsubscribeGallery) {
+        unsubscribeGallery();
+        unsubscribeGallery = null;
+      }
+      currentRole = null;
+      sessionStorage.removeItem("galleryRole");
+      loginSection.classList.remove("hidden");
+      uploadSection.classList.add("hidden");
+      gallerySection.classList.add("hidden");
+      userBar.classList.add("hidden");
+      galleryGrid.innerHTML = "";
+    }
+
+    // Password Check
+    document.getElementById("loginForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const entered = document.getElementById("passwordInput").value;
+
+      let matchedRole = null;
+      if (entered === ADMIN_PASSWORD) {
+        matchedRole = "admin";
+      } else if (entered === VIEWER_PASSWORD) {
+        matchedRole = "viewer";
+      }
+
+      if (matchedRole) {
+        document.getElementById("passwordInput").value = "";
+        loginStatus.textContent = "";
+        loginStatus.classList.remove("error");
+        sessionStorage.setItem("galleryRole", matchedRole);
+        unlockGallery(matchedRole);
+      } else {
+        loginStatus.textContent = "Incorrect password. Please try again.";
+        loginStatus.classList.add("error");
+      }
+    });
+
+    // Lock Gallery
+    document.getElementById("logoutBtn").addEventListener("click", () => {
+      lockGallery();
+    });
+
+    // Restore unlock state in current tab session
+    const savedRole = sessionStorage.getItem("galleryRole");
+    if (savedRole === "admin" || savedRole === "viewer") {
+      unlockGallery(savedRole);
+    }
+
+    // Real-time Gallery Loader
+    function loadGallery() {
+      if (unsubscribeGallery) {
+        unsubscribeGallery();
+      }
+      const q = query(collection(db, "photos"), orderBy("createdAt", "desc"));
+
+      unsubscribeGallery = onSnapshot(q, (snapshot) => {
+        galleryGrid.innerHTML = "";
+
+        if (snapshot.empty) {
+          emptyState.classList.remove("hidden");
+          return;
+        }
+
+        emptyState.classList.add("hidden");
+
+        snapshot.forEach((docSnap) => {
+          const data = docSnap.data();
+
+          const card = document.createElement("div");
+          card.className = "photo-item";
+
+          const img = document.createElement("img");
+          img.src = data.url;
+          img.alt = data.caption || "Uploaded photo";
+          img.loading = "lazy";
+
+          const meta = document.createElement("div");
+          meta.className = "photo-meta";
+
+          const caption = document.createElement("span");
+          caption.className = "photo-caption";
+          caption.textContent = data.caption || "Untitled";
+          meta.appendChild(caption);
+
+          if (currentRole === "admin") {
+            const delBtn = document.createElement("button");
+            delBtn.className = "danger";
+            delBtn.type = "button";
+            delBtn.textContent = "Delete";
+            delBtn.addEventListener("click", () => deletePhoto(docSnap.id, data.storagePath));
+            meta.appendChild(delBtn);
+          }
+
+          card.appendChild(img);
+          card.appendChild(meta);
+          galleryGrid.appendChild(card);
+        });
+      }, (err) => {
+        console.error("Error loading gallery:", err);
+      });
+    }
+
+    // Upload Photo (Owner/Admin only)
+    document.getElementById("uploadForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      if (currentRole !== "admin") return;
+
+      const fileInput = document.getElementById("fileInput");
+      const captionInput = document.getElementById("captionInput");
+      const file = fileInput.files[0];
+
+      if (!file) return;
+
+      const storagePath = `photos/${Date.now()}_${file.name}`;
+      const storageRef = ref(storage, storagePath);
+      const task = uploadBytesResumable(storageRef, file);
+
+      uploadProgress.classList.remove("hidden");
+      uploadProgress.value = 0;
+      uploadStatus.textContent = "Uploading...";
+      uploadStatus.classList.remove("error");
+
+      task.on(
+        "state_changed",
+        (snapshot) => {
+          const pct = (snapshot.bytesTransferred / snapshot.totalBytes) * 100;
+          uploadProgress.value = pct;
+        },
+        (err) => {
+          uploadStatus.textContent = "Upload failed: " + err.message;
+          uploadStatus.classList.add("error");
+          uploadProgress.classList.add("hidden");
+        },
+        async () => {
+          try {
+            const url = await getDownloadURL(task.snapshot.ref);
+            await addDoc(collection(db, "photos"), {
+              url,
+              caption: captionInput.value.trim(),
+              storagePath,
+              createdAt: serverTimestamp()
+            });
+
+            uploadStatus.textContent = "Photo uploaded successfully!";
+            fileInput.value = "";
+            captionInput.value = "";
+          } catch (err) {
+            uploadStatus.textContent = "Saved file but failed to update database: " + err.message;
+            uploadStatus.classList.add("error");
+          } finally {
+            uploadProgress.classList.add("hidden");
+          }
+        }
+      );
+    });
+
+    // Delete Photo (Owner/Admin only)
+    async function deletePhoto(docId, storagePath) {
+      if (currentRole !== "admin") return;
+      if (!confirm("Delete this photo permanently?")) return;
+
+      try {
+        if (storagePath) {
+          await deleteObject(ref(storage, storagePath));
+        }
+        await deleteDoc(doc(db, "photos", docId));
+      } catch (err) {
+        alert("Failed to delete photo: " + err.message);
+      }
+    }
+  </script>
+</body>
+</html>
